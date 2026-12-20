@@ -2729,56 +2729,6 @@ safe('calls',()=>{
   };
 });
 
-// ---- Settings tools: convert image, photos to PDF, low-data calls ----
-safe('tools',()=>{
-  const holder=$('sMsg').parentElement,end=$('sMsg');
-  const add=x=>holder.insertBefore(x,end);
-  add(el('b','Tools'));
-
-  const row=el('div');row.style.cssText='display:flex;gap:6px';
-  const sel=el('select');
-  [['jpg','JPG'],['png','PNG'],['webp','WebP']].forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o)});
-  const cb=el('button','🖼 Convert image');cb.type='button';cb.style.flex='none';
-  const ci=el('input');ci.type='file';ci.accept='image/*';ci.hidden=true;
-  cb.onclick=()=>ci.click();
-  ci.onchange=async e=>{
-    const f=e.target.files[0];e.target.value='';if(!f)return;
-    try{
-      const fm=sel.value,mime=fm==='png'?'image/png':fm==='webp'?'image/webp':'image/jpeg';
-      const i=await loadImg(f),s=Math.min(1,4096/Math.max(i.width,i.height));
-      const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);
-      const x=c.getContext('2d');
-      if(mime==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
-      x.drawImage(i,0,0,c.width,c.height);
-      const b=await new Promise(r=>c.toBlob(r,mime,0.92));
-      if(!b||b.type!==mime)throw new Error('This format is not supported on this phone.');
-      await saveFile('faz-image.'+fm,b);sm('Image converted.');
-    }catch(x){sm(x.message)}
-  };
-  row.append(sel,cb,ci);add(row);
-
-  const pb=el('button','📄 Make PDF from photos');pb.type='button';
-  const pi=el('input');pi.type='file';pi.accept='image/*';pi.multiple=true;pi.hidden=true;
-  pb.onclick=()=>pi.click();
-  pi.onchange=async e=>{
-    const files=Array.from(e.target.files).slice(0,12);e.target.value='';if(!files.length)return;
-    pb.disabled=true;sm('Making PDF...');
-    try{
-      const pages=[];
-      for(const f of files)pages.push(await jpegOf(f,1800));
-      await saveFile('faz-photos.pdf',makePdf(pages));sm('PDF ready ('+pages.length+' pages).');
-    }catch(x){sm(x.message)}
-    pb.disabled=false;
-  };
-  add(pb);add(pi);
-
-  const lab=el('label',null,'chk');
-  const cbx=el('input');cbx.type='checkbox';cbx.checked=flag('faz-low');
-  cbx.onchange=()=>setPref('faz-low',cbx.checked?'1':'');
-  lab.append(cbx,document.createTextNode(' Low-data calls (smaller video)'));
-  add(lab);
-});
-})();
 </script>
 </body>
 </html>
