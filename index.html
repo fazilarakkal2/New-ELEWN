@@ -2571,15 +2571,6 @@ safe('settings',()=>{
     b.disabled=false;
   };
 
-  $('sFakePin').value=getPref('faz-fakepin','');
-  $('sFakePinSave').onclick=()=>{
-    const p=$('sFakePin').value.trim();
-    if(!/^\d{4}$/.test(p))return sm('Enter a 4-digit number.');
-    if(p===String(myDoc.lockPin||''))return sm('Fake PIN must be different from your real PIN.');
-    setPref('faz-fakepin',p);sm('Fake PIN saved. Type it in the chat search box to show an empty list.');
-  };
-  $('sFakePinClear').onclick=()=>{setPref('faz-fakepin','');$('sFakePin').value='';sm('Fake PIN removed.')};
-
   let seenIds=new Set(),seenPeer=null;
   const applyDrive=()=>document.body.classList.toggle('drive',flag('faz-voice'));
   chk('sReadAloud','faz-read');
@@ -2703,26 +2694,7 @@ safe('translate',()=>{
   window.openAct=(d,m,mine,pending)=>{cur=m;row.hidden=!(m&&m.text)||!!pending;oa(d,m,mine,pending)};
 });
 
-// ---- Better call quality + low-data mode ----
-safe('calls',()=>{
-  media=async function(video){
-    const low=flag('faz-low');
-    stream=await navigator.mediaDevices.getUserMedia({
-      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
-      video:video?{facingMode:'user',width:{ideal:low?320:640},height:{ideal:low?240:480},frameRate:{ideal:low?12:24}}:false
-    });
-    micMuted=false;camOff=false;
-    $('muteCallBtn').textContent='Mute';
-    $('camCallBtn').hidden=!video;$('camCallBtn').textContent='Cam Off';
-    $('local').srcObject=stream;$('local').hidden=!video;$('call').hidden=false;
-    pc=new RTCPeerConnection(ICE);seen=0;
-    stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-    pc.ontrack=e=>{$('remote').srcObject=e.streams[0]};
-    pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))endCall()};
-  };
-});
-
-// ---- Settings tools: convert image, photos to PDF, low-data calls ----
+// ---- Settings tools: convert image, photos to PDF ----
 safe('tools',()=>{
   const holder=$('sMsg').parentElement,end=$('sMsg');
   const add=x=>holder.insertBefore(x,end);
@@ -2764,12 +2736,6 @@ safe('tools',()=>{
     pb.disabled=false;
   };
   add(pb);add(pi);
-
-  const lab=el('label',null,'chk');
-  const cbx=el('input');cbx.type='checkbox';cbx.checked=flag('faz-low');
-  cbx.onchange=()=>setPref('faz-low',cbx.checked?'1':'');
-  lab.append(cbx,document.createTextNode(' Low-data calls (smaller video)'));
-  add(lab);
 });
 })();
 </script>
